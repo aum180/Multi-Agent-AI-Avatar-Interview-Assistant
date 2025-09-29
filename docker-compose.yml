@@ -1,0 +1,56 @@
+version: "3.8"
+
+services:
+  # -------------------------
+  # Backend (FastAPI + Uvicorn)
+  # -------------------------
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: interview-assistant-backend
+    restart: always
+    ports:
+      - "8000:8000"   # Expose backend API on host
+    environment:
+      # Values are pulled from root .env automatically
+      COSMOS_DB_ENDPOINT: ${COSMOS_DB_ENDPOINT}
+      COSMOS_DB_KEY: ${COSMOS_DB_KEY}
+      COSMOS_DB_DATABASE: ${COSMOS_DB_DATABASE}
+      DOCUMENT_INTELLIGENCE_ENDPOINT: ${DOCUMENT_INTELLIGENCE_ENDPOINT}
+      DOCUMENT_INTELLIGENCE_KEY: ${DOCUMENT_INTELLIGENCE_KEY}
+      PERPLEXITY_ENDPOINT: ${PERPLEXITY_ENDPOINT}
+      PERPLEXITY_API_KEY: ${PERPLEXITY_API_KEY}
+      PERPLEXITY_DEPLOYMENT: ${PERPLEXITY_DEPLOYMENT}
+      SPEECH_SERVICE_ENDPOINT: ${SPEECH_SERVICE_ENDPOINT}
+      SPEECH_SERVICE_KEY: ${SPEECH_SERVICE_KEY}
+    volumes:
+      - ./backend:/app   # Dev mode: sync code for live reload
+    networks:
+      - interview-network
+
+  # -------------------------
+  # Frontend (React + Nginx)
+  # -------------------------
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: interview-assistant-frontend
+    restart: always
+    ports:
+      - "80:80"   # Serve frontend on http://localhost
+    depends_on:
+      - backend
+    environment:
+      # Point React to backend service (not localhost!)
+      REACT_APP_API_URL: http://backend:8000
+    networks:
+      - interview-network
+
+# -------------------------
+# Shared Docker Network
+# -------------------------
+networks:
+  interview-network:
+    driver: bridge
